@@ -31,6 +31,9 @@ namespace Colorify.EditorTools
         private const string Title = "COLORIFY · Google Play";
         private const int TargetApi = 36;
         private const int MinApi = 24;
+        // Versión que se publica en Google Play (nombre visible). Se sube aquí en cada versión nueva de la prueba;
+        // el versionCode ya sube solo. 0.01 = primera prueba cerrada (21/11); 0.02 = GameAnalytics (30/11).
+        public const string ReleaseVersion = "0.02";
         private const string IconFolder = "Assets/Colorify/Art/AppIcon/";
         private static readonly DateTime VersionEpoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -65,8 +68,28 @@ namespace Colorify.EditorTools
                 return;
             }
 
+            // GameAnalytics (D1, D7, tiempo de juego): el paquete tiene que estar descargado y las claves guardadas
+            if (Type.GetType("GameAnalyticsSDK.GameAnalytics, GameAnalyticsSDK") == null)
+            {
+                EditorUtility.DisplayDialog(Title,
+                    "El paquete de GameAnalytics todavía no está en el proyecto.\n\n" +
+                    "Espera a que Unity termine de descargarlo (barra de progreso abajo a la derecha) y vuelve a pulsar " +
+                    "el menú. Si no aparece, Window > Package Manager > GameAnalytics debe estar instalado.", "Vale");
+                return;
+            }
+            if (!ColorifyGameAnalyticsKeysWindow.HasKeys())
+            {
+                EditorUtility.DisplayDialog(Title,
+                    "Faltan las claves de GameAnalytics en este ordenador.\n\nSe abre la ventana para pegarlas " +
+                    "(solo hace falta una vez). Después vuelve a pulsar «AAB para Google Play».", "Vale");
+                ColorifyGameAnalyticsKeysWindow.Open();
+                return;
+            }
+
             var signing = LoadSigning(out string signingSource);
             if (signing == null) return;   // ya se ha explicado qué falta
+
+            PlayerSettings.bundleVersion = ReleaseVersion;
 
             int versionCode = Math.Max(PlayerSettings.Android.bundleVersionCode + 1,
                                        (int)(DateTime.UtcNow - VersionEpoch).TotalMinutes);
@@ -76,6 +99,7 @@ namespace Colorify.EditorTools
                     $"Se va a compilar el AAB para Google Play:\n\n" +
                     $"• Versión {version} (versionCode {versionCode})\n" +
                     $"• API objetivo {TargetApi}, mínima {MinApi}, IL2CPP, ARMv7 + ARM64\n" +
+                    "• GameAnalytics activado (D1, D7, tiempo de juego)\n" +
                     $"• Firma: {Path.GetFileName(signing.keystore)} · alias «{signing.alias}» ({signingSource})\n\n" +
                     "Tarda varios minutos." +
                     (needsSwitch ? "\n\nAntes se cambia la plataforma a Android (Unity reimporta los assets). " +
