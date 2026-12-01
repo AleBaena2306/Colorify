@@ -296,6 +296,7 @@ namespace Colorify
 
             BuildOnlineOverlays();
             BuildCollectionOverlay();
+            BuildMoreOverlay();
             BuildMenuProfile();
             ApplyPlatformMenu();
             RefreshToggles();
@@ -324,6 +325,7 @@ namespace Colorify
             Add(raceRoom, () => { sfx.Play(Sfx.Id.Click); LeaveRace(); Hide(raceRoom); Show(raceMenu); });
             Add(raceFinal, BackToOnline);
             Add(nameEditor, CloseNameEditor);
+            Add(moreScreen, HideMore);
             Add(signInWait, CancelSignIn);
         }
 
@@ -1228,7 +1230,7 @@ namespace Colorify
             bool isRecord = normal.points > save.bestNormalPoints;
             v.overScore.text = UIKit.Thousands(normal.points) + " <size=40%>PTS</size>";
             v.overBest.text = isRecord ? "NEW BEST!" : "BEST " + UIKit.Thousands(save.bestNormalPoints);
-            v.overInfo.text = $"{normal.hits} hits  ·  best combo x{normal.bestChain}  ·  {normal.misses} misses";
+            v.overInfo.text = $"{normal.hits} {(normal.hits == 1 ? "hit" : "hits")}  ·  best combo x{normal.bestChain}  ·  {normal.misses} misses";
             ColorifyView.MiniCards(v.overCardsRow, null, cfg);
             ShowUnlockLine(normal.points);
             ApplyFirstRunOverButtons(firstRun && mode == Mode.Normal);
@@ -1246,6 +1248,7 @@ namespace Colorify
             bool offer = normal.continuesUsed < maxContinues && ads.IsReady && (nearRecord || isRecord || everyFew);
             v.overContinue.gameObject.SetActive(offer);
             if (offer) { continueOffered = true; save.continueOffers++; }
+            SyncOverShare(isRecord, offer);
             Show(v.gameOver);
             if (isRecord) juice.Punch(v.overBest.transform, 0.3f, 0.4f);
             if (!offer) FinishRun("lose");
@@ -1342,7 +1345,7 @@ namespace Colorify
             }
             if (normal != null)
             {
-                SubmitOnline("points", normal.points, $"{normal.hits} hits", hitSamples, missSamples,
+                SubmitOnline("points", normal.points, normal.hits == 1 ? "1 hit" : $"{normal.hits} hits", hitSamples, missSamples,
                     Mathf.RoundToInt(normalPlayMs), result == "quit" ? "quit" : "time");
                 save.normalRunsPlayed++;
                 save.lifetimePoints += normal.points;

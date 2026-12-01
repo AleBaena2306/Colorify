@@ -133,7 +133,11 @@ namespace Colorify
             UIKit.Place((RectTransform)saveBtn.transform, 0.5f, 0.5f, new Vector2(360, 120), new Vector2(200, 250));
 
             nameNote = UIKit.Text("Note", nameEditor.transform, "", 36, UIKit.InkSoft);
-            UIKit.Place(nameNote.rectTransform, 0.5f, 0.5f, new Vector2(940, 200), new Vector2(0, 70));
+            UIKit.Place(nameNote.rectTransform, 0.5f, 0.5f, new Vector2(880, 200), new Vector2(0, 70));
+            // 0.03: en algunos móviles el texto se salía por los lados (informe de testers): ajuste de línea y tamaño
+            nameNote.enableWordWrapping = true;
+            nameNote.overflowMode = TMPro.TextOverflowModes.Truncate;
+            nameNote.enableAutoSizing = true; nameNote.fontSizeMin = 24f; nameNote.fontSizeMax = 36f;
             accountLabel = UIKit.Text("Account", nameEditor.transform, "", 40, UIKit.Ink, black: true);
             UIKit.Place(accountLabel.rectTransform, 0.5f, 0.5f, new Vector2(960, 70), new Vector2(0, -60));
 

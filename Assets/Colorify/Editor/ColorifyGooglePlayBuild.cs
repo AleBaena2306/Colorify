@@ -33,7 +33,7 @@ namespace Colorify.EditorTools
         private const int MinApi = 24;
         // Versión que se publica en Google Play (nombre visible). Se sube aquí en cada versión nueva de la prueba;
         // el versionCode ya sube solo. 0.01 = primera prueba cerrada (21/11); 0.02 = GameAnalytics (30/11).
-        public const string ReleaseVersion = "0.02";
+        public const string ReleaseVersion = "0.03";
         private const string IconFolder = "Assets/Colorify/Art/AppIcon/";
         private static readonly DateTime VersionEpoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 

@@ -705,6 +705,10 @@ namespace Colorify
             });
         }
 
+        // Filas guardadas antes de la 0.03 con «1 hits» (o «1 wins»): en singular
+        private static string FixPlural(string info) =>
+            System.Text.RegularExpressions.Regex.Replace(info, @"^1 (hit|win|trophie|point)s\b", m => "1 " + (m.Groups[1].Value == "trophie" ? "trophy" : m.Groups[1].Value));
+
         private void FillLeaderboard(ScoresResponse r)
         {
             for (int i = lbList.childCount - 1; i >= 0; i--) Destroy(lbList.GetChild(i).gameObject);
@@ -726,7 +730,7 @@ namespace Colorify
                 Emblems.ParseLook(e.me ? CurrentLook : e.look, out emblemId, out colorId);
                 var em = EmblemView.Build(row.transform, emblemId, 46f);
                 UIKit.Place(em, 0f, 0.5f, new Vector2(46, 46), new Vector2(152, 0));
-                var name = UIKit.Text("Name", row.transform, EmblemView.Name(e.name, colorId) + (string.IsNullOrEmpty(e.info) ? "" : $"  <size=70%><color=#{ColorUtility.ToHtmlStringRGB(UIKit.InkSoft)}>{e.info}</color></size>"), 34, UIKit.Ink, black: true);
+                var name = UIKit.Text("Name", row.transform, EmblemView.Name(e.name, colorId) + (string.IsNullOrEmpty(e.info) ? "" : $"  <size=70%><color=#{ColorUtility.ToHtmlStringRGB(UIKit.InkSoft)}>{FixPlural(e.info)}</color></size>"), 34, UIKit.Ink, black: true);
                 name.alignment = TMPro.TextAlignmentOptions.Left;
                 UIKit.Place(name.rectTransform, 0f, 0.5f, new Vector2(520, 56), new Vector2(448, 0));
                 var score = UIKit.Text("Score", row.transform, UIKit.Thousands(e.score) + (unit != "" ? $" <size=70%>{unit}</size>" : ""), 36, UIKit.Ink, black: true);

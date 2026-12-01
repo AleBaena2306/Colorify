@@ -114,7 +114,8 @@ namespace Colorify
                 collectionTabBadges[tab] = dot.rectTransform;
             }
             collectionList = UIKit.Rect("List", collection.transform);
-            UIKit.Place(collectionList, 0.5f, 0.5f, new Vector2(1000, 1100), new Vector2(0, -110));
+            // Pegada a las pestañas (acaban en y=425) y hasta encima de BACK: sin hueco vacío debajo de las pestañas
+            UIKit.Place(collectionList, 0.5f, 1f, new Vector2(1000, ListHeight), new Vector2(0, -440f - ListHeight * 0.5f));
             var back = UIKit.Button("Back", collection.transform, "BACK", UIKit.PaperDark, new Vector2(420, 120), HideCollection, 50);
             UIKit.Place((RectTransform)back.transform, 0.5f, 0f, new Vector2(420, 120), new Vector2(0, 110));
 
@@ -270,10 +271,16 @@ namespace Colorify
             }
         }
 
+        private const float ListHeight = 1280f;
+
+        // Filas a todo el ancho y tan altas como quepan (máx. 150): con 7 temas o 10 colores ocupan toda la pantalla
         private void Column(string header, List<Collection.Item> items, float x, long life)
         {
-            var h = UIKit.Text("Header", collectionList, header, 40, UIKit.InkSoft, black: true);
-            UIKit.Place(h.rectTransform, 0.5f, 1f, new Vector2(480, 60), new Vector2(x, -30));
+            int n = Mathf.Max(1, items.Count);
+            const float W = 960f, Gap = 16f;
+            float rowH = Mathf.Clamp((ListHeight - 10f - (n - 1) * Gap) / n, 96f, 150f);
+            float s = rowH / 92f;                       // escala respecto al diseño original
+            float sw = Mathf.Round(rowH * 0.66f);       // muestra
             for (int i = 0; i < items.Count; i++)
             {
                 var it = items[i];
@@ -281,43 +288,48 @@ namespace Colorify
                 bool inUse = it.kind == Collection.Kind.Theme && it.theme.id == CurrentThemeId;
                 bool isNew = IsNew(it, life);
                 var row = UIKit.Box("Item" + i, collectionList, inUse ? UIKit.WithAlpha(ColorifyView.TitleColors[3], 0.45f) : UIKit.WithAlpha(UIKit.PaperDark, unlocked ? 0.95f : 0.55f), 0.7f, raycast: true);
-                UIKit.Place(row.rectTransform, 0.5f, 1f, new Vector2(480, 92), new Vector2(x, -110 - i * 104));
+                UIKit.Place(row.rectTransform, 0.5f, 1f, new Vector2(W, rowH), new Vector2(x, -10f - rowH * 0.5f - i * (rowH + Gap)));
                 if (isNew)
                 {
                     var badge = UIKit.Box("New", row.transform, ColorifyView.TitleColors[5], 2f);
-                    UIKit.Place(badge.rectTransform, 1f, 1f, new Vector2(84, 40), new Vector2(-10, 4));
-                    var bt = UIKit.Text("Label", badge.transform, "NEW", 24, UIKit.Paper, black: true);
+                    UIKit.Place(badge.rectTransform, 1f, 0.5f, new Vector2(110, 52), new Vector2(-85, 0));
+                    var bt = UIKit.Text("Label", badge.transform, "NEW", 30, UIKit.Paper, black: true);
                     UIKit.Stretch(bt.rectTransform);
                     juice.PopIn(row.transform, 0.1f + 0.05f * i, 0.4f, 0.7f);
                 }
 
                 // Muestra: el color, o los acentos del tema
+                float swW;
                 if (it.kind == Collection.Kind.Color)
                 {
-                    var sw = UIKit.Box("Swatch", row.transform, unlocked ? it.family.SwatchColor : UIKit.WithAlpha(UIKit.InkSoft, 0.25f), 2f);
-                    UIKit.Place(sw.rectTransform, 0f, 0.5f, new Vector2(62, 62), new Vector2(50, 0));
+                    swW = sw;
+                    var swatch = UIKit.Box("Swatch", row.transform, unlocked ? it.family.SwatchColor : UIKit.WithAlpha(UIKit.InkSoft, 0.25f), 2f);
+                    UIKit.Place(swatch.rectTransform, 0f, 0.5f, new Vector2(sw, sw), new Vector2(30f + sw * 0.5f, 0));
                 }
                 else
                 {
+                    swW = Mathf.Round(sw * 1.8f);
                     var bg = UIKit.Box("Swatch", row.transform, it.theme.paper, 0.5f);
-                    UIKit.Place(bg.rectTransform, 0f, 0.5f, new Vector2(110, 62), new Vector2(74, 0));
+                    UIKit.Place(bg.rectTransform, 0f, 0.5f, new Vector2(swW, sw), new Vector2(30f + swW * 0.5f, 0));
+                    float d = Mathf.Round(sw * 0.32f), step = (swW - 2f * d * 0.5f) / 4.2f;
                     for (int k = 0; k < 4; k++)
                     {
                         var dot = UIKit.Box("Dot" + k, bg.transform, unlocked ? it.theme.title[(k * 2) % it.theme.title.Length] : UIKit.WithAlpha(UIKit.InkSoft, 0.25f), 2f);
-                        UIKit.Place(dot.rectTransform, 0f, 0.5f, new Vector2(20, 20), new Vector2(16 + k * 26, 0));
+                        UIKit.Place(dot.rectTransform, 0f, 0.5f, new Vector2(d, d), new Vector2(swW * 0.5f + (k - 1.5f) * step, 0));
                     }
                 }
-                float textX = it.kind == Collection.Kind.Color ? 100f : 146f;
+                float textX = 30f + swW + 30f;
+                float textW = W - textX - (isNew ? 170f : 30f);
                 var name = UIKit.Text("Name", row.transform, it.name.ToUpperInvariant(), 36, unlocked ? UIKit.Ink : UIKit.InkSoft, black: true);
                 name.alignment = TextAlignmentOptions.Left;
-                UIKit.Place(name.rectTransform, 0f, 0.5f, new Vector2(330, 46), new Vector2(textX + 165, 14));
+                UIKit.Place(name.rectTransform, 0f, 0.5f, new Vector2(textW, rowH * 0.46f), new Vector2(textX + textW * 0.5f, rowH * 0.17f));
                 string state = !unlocked ? (it.kind == Collection.Kind.Theme ? $"{UIKit.Thousands(it.cost)} PTS · PREVIEW" : $"{UIKit.Thousands(it.cost)} PTS")
                     : it.kind == Collection.Kind.Color ? "IN YOUR BOARDS" : inUse ? "IN USE" : "TAP TO USE";
                 var info = UIKit.Text("State", row.transform, state, 26, UIKit.InkSoft);
                 info.alignment = TextAlignmentOptions.Left;
-                info.enableAutoSizing = true; info.fontSizeMin = 16f; info.fontSizeMax = 26f;   // siempre en una línea
-                name.enableAutoSizing = true; name.fontSizeMin = 22f; name.fontSizeMax = 36f;
-                UIKit.Place(info.rectTransform, 0f, 0.5f, new Vector2(330, 36), new Vector2(textX + 165, -22));
+                info.enableAutoSizing = true; info.fontSizeMin = 18f; info.fontSizeMax = Mathf.Min(38f, 26f * s);   // siempre en una línea
+                name.enableAutoSizing = true; name.fontSizeMin = 24f; name.fontSizeMax = Mathf.Min(58f, 36f * s);
+                UIKit.Place(info.rectTransform, 0f, 0.5f, new Vector2(textW, rowH * 0.34f), new Vector2(textX + textW * 0.5f, -rowH * 0.24f));
 
                 if (it.kind == Collection.Kind.Theme && !inUse)
                 {
